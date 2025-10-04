@@ -1,0 +1,316 @@
+-- Emerson Hub V2.6.1 (LocalScript - ejecutable en Delta / Studio)
+-- Nota: Esta versión mantiene EXACTAMENTE la interfaz y opciones de V2.6/V2.5,
+-- únicamente reemplaza el mensaje de confirmación por el estilo de V2.1
+-- (abajo-derecha, GothamBold, fade). No se añadió ni modificó ninguna opción.
+
+-- ====== Servicios y espera de PlayerGui (robusto para executors) ======
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local LocalPlayer = Players.LocalPlayer
+
+local function waitPlayerGui(timeout)
+    timeout = timeout or 10
+    local t0 = tick()
+    while (not LocalPlayer or not LocalPlayer.Parent) and tick()-t0 < timeout do
+        task.wait(0.03)
+        LocalPlayer = Players.LocalPlayer
+    end
+    if not LocalPlayer then return nil end
+    local t1 = tick()
+    while not LocalPlayer:FindFirstChild("PlayerGui") and tick()-t1 < timeout do
+        task.wait(0.03)
+    end
+    return LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+end
+
+local PlayerGui = waitPlayerGui(12)
+if not PlayerGui then
+    warn("[Emerson V2.6.1] No se encontró PlayerGui. Abortando.")
+    return
+end
+
+-- ====== ShowConfirmation (estilo V2.1) ======
+local function ShowConfirmation(txt)
+    local guiName = "Emerson_HighestConfirm_v261"
+    local existing = PlayerGui:FindFirstChild(guiName)
+    if existing then existing:Destroy() end
+
+    local holder = Instance.new("ScreenGui")
+    holder.Name = guiName
+    holder.ResetOnSpawn = false
+    holder.Parent = PlayerGui
+
+    local frame = Instance.new("Frame", holder)
+    frame.Size = UDim2.new(0, 340, 0, 40)
+    frame.Position = UDim2.new(1, -360, 1, -80) -- abajo-derecha
+    frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+    frame.BackgroundTransparency = 0.15
+    frame.BorderSizePixel = 0
+    local rc = Instance.new("UICorner", frame); rc.CornerRadius = UDim.new(0, 8)
+
+    local lbl = Instance.new("TextLabel", frame)
+    lbl.Size = UDim2.new(1, -12, 1, 0)
+    lbl.Position = UDim2.new(0,6,0,0)
+    lbl.BackgroundTransparency = 1
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextScaled = true
+    lbl.TextColor3 = Color3.new(1,1,1)
+    lbl.TextStrokeTransparency = 0.5
+    lbl.Text = txt
+    lbl.TextWrapped = true
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.TextYAlignment = Enum.TextYAlignment.Center
+
+    -- mantener visible un momento y luego hacer fade out suave
+    local delayBeforeFade = 0.45
+    task.delay(delayBeforeFade, function()
+        local tinfo = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        pcall(function()
+            TweenService:Create(frame, tinfo, {BackgroundTransparency = 1}):Play()
+            TweenService:Create(lbl, tinfo, {TextTransparency = 1, TextStrokeTransparency = 1}):Play()
+        end)
+    end)
+
+    task.delay(2.6 + 0.25, function()
+        if holder and holder.Parent then holder:Destroy() end
+    end)
+end
+
+-- ====== UI CREATION (idéntica a V2.6 / V2.5) ======
+local function createUI()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "EmersonHub_v2_6_1"
+    gui.ResetOnSpawn = false
+    gui.Parent = PlayerGui
+
+    local frame = Instance.new("Frame", gui)
+    frame.Name = "MainFrame"
+    frame.Size = UDim2.new(0, 260, 0, 300)
+    frame.Position = UDim2.new(0.35, 0, 0.22, 0)
+    frame.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    frame.BorderSizePixel = 0
+    local rc = Instance.new("UICorner", frame); rc.CornerRadius = UDim.new(0,8)
+
+    local titleBar = Instance.new("Frame", frame)
+    titleBar.Name = "TitleBar"
+    titleBar.Size = UDim2.new(1,0,0,36)
+    titleBar.Position = UDim2.new(0,0,0,0)
+    titleBar.BackgroundTransparency = 1
+
+    local titleLabel = Instance.new("TextLabel", titleBar)
+    titleLabel.Size = UDim2.new(0.85,0,1,0)
+    titleLabel.Position = UDim2.new(0,6,0,0)
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Font = Enum.Font.Gotham
+    titleLabel.TextScaled = true
+    titleLabel.Text = "🦷 Emerson Hub — v2.6.1"
+    titleLabel.TextColor3 = Color3.fromRGB(0,0,0)
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+    local toothBtn = Instance.new("TextButton", titleBar)
+    toothBtn.Size = UDim2.new(0.14, -8, 0.9, 0)
+    toothBtn.Position = UDim2.new(0.86, 4, 0.05, 0)
+    toothBtn.Text = "🦷"; toothBtn.Font = Enum.Font.SourceSans; toothBtn.TextScaled = true; toothBtn.BackgroundTransparency = 1
+
+    local miniBtn = Instance.new("TextButton", gui)
+    miniBtn.Name = "MiniBtn"
+    miniBtn.Size = UDim2.new(0, 44, 0, 44)
+    miniBtn.Position = frame.Position
+    miniBtn.Text = "🦷"
+    miniBtn.Font = Enum.Font.SourceSans
+    miniBtn.TextScaled = true
+    miniBtn.BackgroundTransparency = 0.2
+    miniBtn.Visible = false
+    local miniRC = Instance.new("UICorner", miniBtn); miniRC.CornerRadius = UDim.new(0,8)
+
+    local Scroll = Instance.new("ScrollingFrame", frame)
+    Scroll.Name = "OptionsScroll"
+    Scroll.Size = UDim2.new(1, -16, 1, -56)
+    Scroll.Position = UDim2.new(0,8,0,40)
+    Scroll.BackgroundTransparency = 1
+    Scroll.ScrollBarThickness = 6
+    local layout = Instance.new("UIListLayout", Scroll); layout.Padding = UDim.new(0,8); layout.SortOrder = Enum.SortOrder.LayoutOrder
+    local pad = Instance.new("UIPadding", Scroll); pad.PaddingLeft = UDim.new(0,6); pad.PaddingRight = UDim.new(0,6); pad.PaddingTop = UDim.new(0,6)
+
+    -- rainbow driver
+    local rainbow = {h = 0, col = Color3.fromRGB(255,0,0)}
+    task.spawn(function()
+        while true do
+            rainbow.h = (rainbow.h + 3) % 360
+            rainbow.col = Color3.fromHSV(rainbow.h/360, 1, 1)
+            task.wait(0.04)
+        end
+    end)
+
+    local function CreateOption(name, callback)
+        local rect = Instance.new("Frame", Scroll)
+        rect.Name = "OptRect_"..name:gsub("%s+","")
+        rect.Size = UDim2.new(1,0,0,36)
+        rect.BackgroundColor3 = Color3.fromRGB(119,136,153)
+        rect.BorderSizePixel = 0
+        local rcc = Instance.new("UICorner", rect); rcc.CornerRadius = UDim.new(0,6)
+        local stroke = Instance.new("UIStroke", rect); stroke.Thickness = 2
+        local btn = Instance.new("TextButton", rect)
+        btn.Size = UDim2.new(1,-8,1,-8); btn.Position = UDim2.new(0,4,0,4)
+        btn.BackgroundTransparency = 1
+        btn.Font = Enum.Font.SourceSans
+        btn.TextScaled = true
+        btn.Text = name
+        btn.TextColor3 = rainbow.col
+        btn.AutoButtonColor = true
+        if callback then btn.MouseButton1Click:Connect(function() pcall(callback) end) end
+        task.spawn(function()
+            while rect.Parent do
+                stroke.Color = rainbow.col
+                if btn.Parent then btn.TextColor3 = rainbow.col end
+                task.wait(0.04)
+            end
+        end)
+        return rect, btn
+    end
+
+    -- draggable
+    local dragging, dragStart, startPos
+    titleBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+
+    -- minimize/restore behavior
+    local minimized = false
+    local function minimize() minimized = true; frame.Visible = false; miniBtn.Position = frame.Position; miniBtn.Visible = true end
+    local function restore() minimized = false; frame.Visible = true; miniBtn.Visible = false end
+    toothBtn.MouseButton1Click:Connect(function() if minimized then restore() else minimize() end end)
+    miniBtn.MouseButton1Click:Connect(function() restore() end)
+
+    return {
+        Gui = gui,
+        Frame = frame,
+        Scroll = Scroll,
+        CreateOption = CreateOption,
+        ShowMessage = ShowConfirmation
+    }
+end
+
+local UI = createUI()
+
+-- ====== Mantener exactamente las opciones (sin modificar lógica/posicion) ======
+local savedPos = nil
+local multiJumpEnabled = false
+local jumps = 0
+local maxJumps = 3
+local speedBoostEnabled = false
+local noclipEnabled = false
+-- Highest REMOVED: no variable nor button for Highest
+
+local char, humanoid, rootPart
+local function bindCharacter(c)
+    char = c
+    humanoid = c:FindFirstChildOfClass("Humanoid") or c:WaitForChild("Humanoid")
+    rootPart = c:FindFirstChild("HumanoidRootPart") or c:WaitForChild("HumanoidRootPart")
+    -- reapply speed if active
+    if _G.Emerson_SpeedBoost_Active and humanoid then
+        pcall(function() humanoid.WalkSpeed = 48 end)
+    else
+        pcall(function() humanoid.WalkSpeed = 16 end)
+    end
+end
+LocalPlayer.CharacterAdded:Connect(bindCharacter)
+if LocalPlayer.Character then bindCharacter(LocalPlayer.Character) end
+
+local function LocalShow(msg)
+    UI.ShowMessage(msg)
+end
+
+-- Options (names exactly as before)
+UI.CreateOption("Guardar TP 1", function()
+    if rootPart and rootPart.CFrame then
+        savedPos = rootPart.CFrame
+        LocalShow("📍 TP 1 guardado")
+    else
+        LocalShow("⚠️ No se pudo guardar posición")
+    end
+end)
+
+UI.CreateOption("Ir a TP 1", function()
+    if savedPos and rootPart then
+        pcall(function() rootPart.CFrame = savedPos end)
+        LocalShow("✅ Teletransportado a TP 1")
+    else
+        LocalShow("⚠️ No hay TP guardado")
+    end
+end)
+
+UI.CreateOption("Multi Jump", function()
+    multiJumpEnabled = not multiJumpEnabled
+    LocalShow(multiJumpEnabled and "🟢 Multi Jump activado" or "🔴 Multi Jump desactivado")
+end)
+
+-- SpeedBoost optimized (toggle only when clicked)
+_G.Emerson_SpeedBoost_Active = false
+UI.CreateOption("Speed Boost", function()
+    speedBoostEnabled = not speedBoostEnabled
+    _G.Emerson_SpeedBoost_Active = speedBoostEnabled
+    if speedBoostEnabled then
+        if humanoid then pcall(function() humanoid.WalkSpeed = 48 end) end
+        LocalShow("🟢 Speed Boost activado")
+    else
+        if humanoid then pcall(function() humanoid.WalkSpeed = 16 end) end
+        LocalShow("🔴 Speed Boost desactivado")
+    end
+end)
+
+UI.CreateOption("Noclip", function()
+    noclipEnabled = not noclipEnabled
+    LocalShow(noclipEnabled and "🟢 Noclip activado" or "🔴 Noclip desactivado")
+end)
+
+-- Aimbot REMOVED
+
+-- ====== Multi-jump, noclip, respawn safety ======
+UIS.JumpRequest:Connect(function()
+    if multiJumpEnabled and humanoid then
+        if humanoid.FloorMaterial == Enum.Material.Air and jumps < maxJumps then
+            humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+            jumps = jumps + 1
+        end
+    end
+end)
+
+RunService.Stepped:Connect(function()
+    if humanoid then
+        if humanoid.FloorMaterial ~= Enum.Material.Air then
+            jumps = 0
+        end
+    end
+    if noclipEnabled and char then
+        for _,name in pairs({"HumanoidRootPart","Torso","UpperTorso","LowerTorso","Head"}) do
+            local p = char:FindFirstChild(name)
+            if p and p:IsA("BasePart") then
+                p.CanCollide = false
+            end
+        end
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function(c)
+    bindCharacter(c)
+end)
+
+-- Initial confirmation (bottom-right, V2.1 style)
+LocalShow("✅ Emerson Hub v2.6.1 cargado. (Highest removido; confirmaciones estilo v2.1).")
